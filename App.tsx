@@ -16,6 +16,10 @@ import { LobbyScreen } from './src/components/LobbyScreen';
 import { IntermissionScreen } from './src/components/IntermissionScreen';
 import { DrawingTurnScreen } from './src/components/DrawingTurnScreen';
 import { GameOverScreen } from './src/components/GameOverScreen';
+import {
+  formatEmojiAvatarUri,
+  LOCAL_AVATAR_PRESETS,
+} from './src/components/PlayerAvatar';
 import { soundFX } from './src/utils/soundEffects';
 
 const DEMO_NAMES = ['Alex', 'Sam', 'Jordan', 'Taylor', 'Casey', 'Riley', 'Morgan', 'Quinn'];
@@ -86,6 +90,11 @@ export default function App() {
 
         setGameState(engine.getHostState());
         serverRef.current?.broadcast({
+          type: 'STATE_SYNC',
+          state: engine.getPublicState(),
+        });
+      } else if (message.type === 'WATCH_GAME') {
+        reply({
           type: 'STATE_SYNC',
           state: engine.getPublicState(),
         });
@@ -195,13 +204,28 @@ export default function App() {
     syncAndBroadcastState();
   };
 
+  const handleAddLocalPlayer = (name: string, avatarDataUrl: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    engineRef.current.upsertPlayer({
+      name: trimmed,
+      avatarDataUrl,
+      isLocal: true,
+    });
+    soundFX.playPlayerJoin();
+    syncAndBroadcastState();
+  };
+
   const handleAddDemoPlayer = () => {
     const idx = demoCounterRef.current % DEMO_NAMES.length;
+    const preset =
+      LOCAL_AVATAR_PRESETS[demoCounterRef.current % LOCAL_AVATAR_PRESETS.length];
     demoCounterRef.current += 1;
     const name = `${DEMO_NAMES[idx]} ${demoCounterRef.current}`;
     engineRef.current.upsertPlayer({
       name,
-      avatarDataUrl: '',
+      avatarDataUrl: formatEmojiAvatarUri(preset.emoji, preset.bg),
+      isLocal: true,
     });
     soundFX.playPlayerJoin();
     syncAndBroadcastState();
@@ -264,6 +288,15 @@ export default function App() {
     });
   };
 
+  const handleCanvasAspectRatioChange = useCallback(
+    (aspectRatio: number) => {
+      if (engineRef.current.setCanvasAspectRatio(aspectRatio)) {
+        syncAndBroadcastState();
+      }
+    },
+    [syncAndBroadcastState]
+  );
+
   const handleSkipWord = () => {
     engineRef.current.skipWord();
     soundFX.playSkipWord();
@@ -314,6 +347,7 @@ export default function App() {
           onToggleMute={handleToggleMute}
           onUpdateSettings={handleUpdateSettings}
           onRemovePlayer={handleRemovePlayer}
+          onAddLocalPlayer={handleAddLocalPlayer}
           onAddDemoPlayer={handleAddDemoPlayer}
           onStartGame={handleStartGame}
         />
@@ -339,6 +373,7 @@ export default function App() {
           onSkipWord={handleSkipWord}
           onSelectCorrectPlayer={handleSelectCorrectPlayer}
           onEndTurnEarly={handleEndTurnEarly}
+          onCanvasAspectRatioChange={handleCanvasAspectRatioChange}
         />
       )}
 

@@ -40,7 +40,8 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
     }
     html, body {
       width: 100%;
-      height: 100dvh;
+      height: 100%;
+      height: var(--vh, 100dvh);
       overflow: hidden;
       overscroll-behavior: none;
       background: var(--bg);
@@ -55,10 +56,49 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
       display: flex;
       flex-direction: column;
       width: 100%;
-      height: 100dvh;
+      height: var(--vh, 100dvh);
       max-width: 600px;
       margin: 0 auto;
       position: relative;
+    }
+    @media (orientation: landscape) {
+      #app {
+        max-width: 780px;
+      }
+    }
+    /* Gameplay Landscape Mode (Native Landscape Viewport) */
+    body.landscape-mode:not(.css-rotated-landscape) #app {
+      width: var(--vw, 100dvw);
+      height: var(--vh, 100dvh);
+      max-width: none;
+      margin: 0;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+    }
+    /* Gameplay Landscape Mode Fallback when OS Viewport Remains Portrait (iOS Safari / Portrait Lock) */
+    body.landscape-mode.css-rotated-landscape #app {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: var(--vh, 100dvh);
+      height: var(--vw, 100dvw);
+      max-width: none;
+      margin: 0;
+      transform: translate(-50%, -50%) rotate(90deg);
+      transform-origin: center center;
+      padding-top: env(safe-area-inset-right, 0px);
+      padding-right: env(safe-area-inset-bottom, 0px);
+      padding-bottom: env(safe-area-inset-left, 0px);
+      padding-left: env(safe-area-inset-top, 0px);
+    }
+    body.landscape-mode.css-rotated-landscape.landscape-flipped #app {
+      transform: translate(-50%, -50%) rotate(-90deg);
+      padding-top: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-right, 0px);
+      padding-left: env(safe-area-inset-bottom, 0px);
     }
     /* Top Header */
     .topbar {
@@ -70,6 +110,16 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
       border-bottom: 1px solid var(--card-border);
       flex-shrink: 0;
       z-index: 10;
+    }
+    body.landscape-mode .topbar {
+      padding: 4px 12px;
+    }
+    body.landscape-mode .brand {
+      font-size: 13px;
+    }
+    body.landscape-mode .fs-btn {
+      padding: 4px 8px;
+      font-size: 11px;
     }
     .brand {
       display: flex;
@@ -278,41 +328,75 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
       color: var(--warning);
       font-weight: 700;
     }
-    /* Active Drawing Screen */
+    /* Active Drawing Screen (Horizontal Landscape Split) */
     #screen-drawing {
-      padding: 8px;
-      gap: 8px;
+      flex-direction: row;
+      align-items: stretch;
+      padding: 8px 12px;
+      gap: 10px;
       overflow: hidden;
+    }
+    .drawing-sidebar {
+      width: clamp(185px, 28%, 245px);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 0;
     }
     .drawing-hud {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 6px;
       background: var(--card);
       border: 1px solid var(--card-border);
       border-radius: 12px;
-      padding: 8px 12px;
+      padding: 7px 10px;
       flex-shrink: 0;
     }
     .drawer-badge {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
     }
     .drawer-badge img {
-      width: 36px;
-      height: 36px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       border: 2px solid var(--warning);
+      flex-shrink: 0;
+      object-fit: cover;
+    }
+    .drawer-meta {
+      min-width: 0;
+      overflow: hidden;
+    }
+    .drawer-label {
+      font-size: 9px;
+      color: var(--muted);
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+    .drawer-name {
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .timer-pill {
       background: #0F172A;
       border: 2px solid var(--accent-bright);
       border-radius: 999px;
-      padding: 4px 12px;
-      font-size: 18px;
+      padding: 3px 9px;
+      font-size: 15px;
       font-weight: 900;
       font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
     }
     .timer-pill.urgent {
       border-color: var(--danger);
@@ -320,31 +404,46 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
       animation: pulse 0.8s infinite;
     }
     .hint-bar {
+      flex: 1;
+      min-height: 0;
       background: #0F172A;
       border: 1px solid #334155;
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 8px 10px;
       text-align: center;
-      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      overflow: hidden;
     }
     .hint-category {
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 10px;
+      font-weight: 800;
       text-transform: uppercase;
       color: var(--accent-bright);
       letter-spacing: 0.5px;
     }
     .hint-blanks {
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 900;
-      letter-spacing: 1.5px;
-      margin-top: 2px;
+      letter-spacing: 1.2px;
+      line-height: 1.35;
       font-family: monospace;
       color: #FDE047;
+      word-break: break-word;
+    }
+    .canvas-stage {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
     }
     .canvas-container {
-      flex: 1;
-      width: 100%;
       background: #FFFFFF;
       border-radius: 14px;
       border: 3px solid #334155;
@@ -353,7 +452,7 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: inset 0 2px 8px rgba(0,0,0,0.08);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3), inset 0 2px 8px rgba(0,0,0,0.08);
     }
     #live-canvas {
       width: 100%;
@@ -362,16 +461,67 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
     }
     .shout-banner {
       background: linear-gradient(135deg, #4F46E5, #7C3AED);
-      border-radius: 12px;
-      padding: 10px 12px;
+      border-radius: 11px;
+      padding: 8px 10px;
       text-align: center;
       font-weight: 800;
-      font-size: 15px;
+      font-size: 12px;
+      line-height: 1.25;
       flex-shrink: 0;
       box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
     }
     .shout-banner.is-drawer {
       background: linear-gradient(135deg, #D97706, #EA580C);
+    }
+    /* Intermission & Game Over in Landscape Mode */
+    body.landscape-mode #screen-intermission {
+      flex-direction: row;
+      align-items: stretch;
+      padding: 10px 12px;
+      gap: 12px;
+      overflow: hidden;
+    }
+    body.landscape-mode #screen-intermission .intermission-box {
+      flex: 1.1;
+      padding: 12px 16px;
+      gap: 6px;
+    }
+    body.landscape-mode #screen-intermission #intermission-drawer-avatar {
+      width: 68px !important;
+      height: 68px !important;
+    }
+    body.landscape-mode #screen-intermission #intermission-headline {
+      font-size: 20px !important;
+      margin-bottom: 0;
+    }
+    body.landscape-mode #screen-intermission #intermission-subtext {
+      margin-bottom: 2px;
+      font-size: 13px !important;
+    }
+    body.landscape-mode #screen-intermission .countdown-giant {
+      font-size: 42px;
+    }
+    body.landscape-mode #screen-intermission .intermission-standings-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 12px;
+    }
+    body.landscape-mode #screen-gameover {
+      padding: 10px 12px;
+      overflow-y: auto;
+    }
+    body.landscape-mode #screen-gameover .card {
+      padding: 12px 16px;
+    }
+    body.landscape-mode #celebration-overlay {
+      padding: 12px 20px;
+    }
+    body.landscape-mode #celebration-overlay #celeb-avatar {
+      width: 68px !important;
+      height: 68px !important;
+      margin-bottom: 6px !important;
     }
     /* Intermission Alert */
     .intermission-box {
@@ -435,6 +585,7 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
       </div>
       <div class="topbar-actions">
         <span id="my-score-badge" style="font-size:13px;font-weight:800;color:#FDE047;display:none;">0 pts</span>
+        <button id="flip-rot-btn" class="fs-btn" type="button" style="display:none;" title="Flip landscape direction">🔄 Flip</button>
         <button id="fs-toggle-btn" class="fs-btn" type="button">⛶ Fullscreen</button>
       </div>
     </div>
@@ -460,15 +611,17 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
         <input id="player-name-input" class="text-input" type="text" maxlength="18" placeholder="Enter your name..." autocomplete="nickname" />
 
         <button id="join-game-btn" class="btn success" type="button">🚀 Join Game & Go Fullscreen</button>
+        <button id="watch-shared-btn" class="btn secondary" type="button" style="width:100%;margin-top:8px;">🛋️ Watch as Shared Guesser Screen (No Sign-Up)</button>
       </div>
     </div>
 
     <!-- SCREEN 2: LOBBY WAITING ROOM -->
     <div id="screen-lobby" class="screen">
       <div class="card" style="text-align:center;">
+        <div id="lobby-shared-icon" style="font-size:42px;margin-bottom:6px;display:none;">🛋️</div>
         <img id="lobby-my-avatar" class="avatar-circle" style="width:84px;height:84px;margin-bottom:8px;" alt="Me" />
         <div id="lobby-my-name" class="title">Player</div>
-        <div class="subtitle" style="margin-bottom:8px;">You're connected! Waiting for the host on the iPad to start...</div>
+        <div id="lobby-my-subtitle" class="subtitle" style="margin-bottom:8px;">You're connected! Waiting for the host on the iPad to start...</div>
         <button id="edit-profile-btn" class="btn secondary" type="button">✏️ Edit Name / Retake Selfie</button>
       </div>
 
@@ -488,7 +641,7 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
         <div id="intermission-timer" class="countdown-giant">10</div>
       </div>
 
-      <div class="card">
+      <div class="card intermission-standings-card">
         <div class="field-label">Current Standings</div>
         <div id="intermission-scoreboard" class="player-list"></div>
       </div>
@@ -496,28 +649,32 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
 
     <!-- SCREEN 4: ACTIVE DRAWING TURN (LIVE MIRROR) -->
     <div id="screen-drawing" class="screen">
-      <div class="drawing-hud">
-        <div class="drawer-badge">
-          <img id="drawing-drawer-avatar" src="" alt="Drawer" />
-          <div>
-            <div style="font-size:11px;color:var(--muted);font-weight:700;">DRAWING NOW</div>
-            <div id="drawing-drawer-name" style="font-size:14px;font-weight:800;">Player</div>
+      <div class="drawing-sidebar">
+        <div class="drawing-hud">
+          <div class="drawer-badge">
+            <img id="drawing-drawer-avatar" src="" alt="Drawer" />
+            <div class="drawer-meta">
+              <div class="drawer-label">DRAWING NOW</div>
+              <div id="drawing-drawer-name" class="drawer-name">Player</div>
+            </div>
           </div>
+          <div id="drawing-timer" class="timer-pill">60s</div>
         </div>
-        <div id="drawing-timer" class="timer-pill">60s</div>
+
+        <div class="hint-bar">
+          <div id="drawing-category" class="hint-category">CATEGORY</div>
+          <div id="drawing-hint" class="hint-blanks">_ _ _ _ _</div>
+        </div>
+
+        <div id="drawing-bottom-banner" class="shout-banner">
+          🗣️ SHOUT OUT YOUR GUESS TO THE DRAWER!
+        </div>
       </div>
 
-      <div class="hint-bar">
-        <div id="drawing-category" class="hint-category">CATEGORY</div>
-        <div id="drawing-hint" class="hint-blanks">_ _ _ _ _</div>
-      </div>
-
-      <div class="canvas-container" id="canvas-wrap">
-        <canvas id="live-canvas"></canvas>
-      </div>
-
-      <div id="drawing-bottom-banner" class="shout-banner">
-        🗣️ SHOUT OUT YOUR GUESS TO THE DRAWER!
+      <div class="canvas-stage" id="canvas-stage">
+        <div class="canvas-container" id="canvas-wrap">
+          <canvas id="live-canvas"></canvas>
+        </div>
       </div>
     </div>
 
@@ -545,9 +702,78 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
   <script>
     (function() {
       // ======================================================================
-      // 1. FULLSCREEN CONTROLLER
+      // 1. FULLSCREEN & LANDSCAPE ORIENTATION CONTROLLER
       // ======================================================================
       var fsBtn = document.getElementById('fs-toggle-btn');
+      var flipBtn = document.getElementById('flip-rot-btn');
+      var currentScreenId = 'screen-join';
+      var landscapeFlipped = localStorage.getItem('pictionary_landscape_flipped') === '1';
+
+      function isLandscapeScreen(screenId) {
+        return (
+          screenId === 'screen-intermission' ||
+          screenId === 'screen-drawing' ||
+          screenId === 'screen-gameover'
+        );
+      }
+
+      function tryLockLandscapeOrientation() {
+        try {
+          if (screen.orientation && typeof screen.orientation.lock === 'function') {
+            var lockPromise = screen.orientation.lock('landscape');
+            if (lockPromise && typeof lockPromise.catch === 'function') {
+              lockPromise.catch(function(){});
+            }
+          }
+        } catch (e) {}
+      }
+
+      function tryUnlockOrientation() {
+        try {
+          if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+            screen.orientation.unlock();
+          }
+        } catch (e) {}
+      }
+
+      function syncOrientationLock() {
+        if (isLandscapeScreen(currentScreenId)) {
+          tryLockLandscapeOrientation();
+        } else {
+          tryUnlockOrientation();
+        }
+      }
+
+      function updateViewportMetrics() {
+        var vw = window.innerWidth || document.documentElement.clientWidth || 360;
+        var vh = window.innerHeight || document.documentElement.clientHeight || 640;
+        document.documentElement.style.setProperty('--vw', vw + 'px');
+        document.documentElement.style.setProperty('--vh', vh + 'px');
+
+        var wantLandscape = isLandscapeScreen(currentScreenId);
+        var isPortraitViewport = vh > vw;
+        var useCssRotate = wantLandscape && isPortraitViewport;
+
+        document.body.classList.toggle('landscape-mode', wantLandscape);
+        document.body.classList.toggle('css-rotated-landscape', useCssRotate);
+        document.body.classList.toggle('landscape-flipped', useCssRotate && landscapeFlipped);
+
+        if (flipBtn) {
+          flipBtn.style.display = useCssRotate ? 'inline-flex' : 'none';
+        }
+
+        if (currentScreenId === 'screen-drawing') {
+          resizeCanvas();
+        }
+      }
+
+      if (flipBtn) {
+        flipBtn.addEventListener('click', function() {
+          landscapeFlipped = !landscapeFlipped;
+          localStorage.setItem('pictionary_landscape_flipped', landscapeFlipped ? '1' : '0');
+          updateViewportMetrics();
+        });
+      }
 
       function isFullscreenActive() {
         return !!(
@@ -561,9 +787,13 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
         var el = document.documentElement;
         try {
           if (el.requestFullscreen) {
-            el.requestFullscreen().catch(function(){});
+            el.requestFullscreen().then(function() {
+              syncOrientationLock();
+              updateViewportMetrics();
+            }).catch(function(){});
           } else if (el.webkitRequestFullscreen) {
             el.webkitRequestFullscreen();
+            syncOrientationLock();
           }
           window.scrollTo(0, 1);
         } catch (e) {}
@@ -582,19 +812,26 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
         toggleFullscreen();
       });
 
-      document.addEventListener('fullscreenchange', updateFsButtonLabel);
-      document.addEventListener('webkitfullscreenchange', updateFsButtonLabel);
-
-      function updateFsButtonLabel() {
+      function handleFullscreenChange() {
         fsBtn.textContent = isFullscreenActive() ? '⛶ Exit Full' : '⛶ Fullscreen';
+        if (isFullscreenActive()) {
+          syncOrientationLock();
+        }
+        updateViewportMetrics();
+        setTimeout(updateViewportMetrics, 120);
       }
 
-      // Automatically request fullscreen on first user interaction
+      document.addEventListener('fullscreenchange', handleFullscreenChange);
+      document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+
+      // Automatically request fullscreen (and lock landscape if in active game) on user interaction
       var hasAutoRequestedFs = false;
       document.addEventListener('click', function() {
         if (!hasAutoRequestedFs && !isFullscreenActive()) {
           hasAutoRequestedFs = true;
           requestAppFullscreen();
+        } else if (isLandscapeScreen(currentScreenId)) {
+          tryLockLandscapeOrientation();
         }
       }, { passive: true });
 
@@ -637,6 +874,35 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
         ctx.fillText(emoji, 64, 68);
 
         return c.toDataURL('image/jpeg', 0.82);
+      }
+
+      var avatarCache = {};
+      function resolveAvatarSrc(avatarUri, fallbackName) {
+        if (avatarUri && avatarUri.indexOf('data:image/') === 0) {
+          return avatarUri;
+        }
+        var cacheKey = (avatarUri || '') + '|' + (fallbackName || '');
+        if (avatarCache[cacheKey]) {
+          return avatarCache[cacheKey];
+        }
+        if (avatarUri && avatarUri.indexOf('emoji:') === 0) {
+          var parts = avatarUri.split(':');
+          var emoji = parts[1] || '🎨';
+          var bg = parts.slice(2).join(':') || '#4F46E5';
+          var generated = generateEmojiAvatar(emoji, bg);
+          avatarCache[cacheKey] = generated;
+          return generated;
+        }
+        var initials = String(fallbackName || 'P')
+          .trim()
+          .split(/\s+/)
+          .map(function(s) { return s[0] || ''; })
+          .join('')
+          .toUpperCase()
+          .slice(0, 2) || 'P';
+        var fallbackUrl = generateEmojiAvatar(initials, '#312E81');
+        avatarCache[cacheKey] = fallbackUrl;
+        return fallbackUrl;
       }
 
       /**
@@ -779,18 +1045,79 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
       var liveCtx = liveCanvas.getContext('2d');
       var activeStrokes = [];
 
+      function getTargetCanvasAspect() {
+        if (
+          latestGameState &&
+          typeof latestGameState.canvasAspectRatio === 'number' &&
+          latestGameState.canvasAspectRatio > 0.5 &&
+          latestGameState.canvasAspectRatio < 4
+        ) {
+          return latestGameState.canvasAspectRatio;
+        }
+        return 4 / 3;
+      }
+
       function resizeCanvas() {
+        var stage = document.getElementById('canvas-stage');
         var wrap = document.getElementById('canvas-wrap');
-        if (!wrap) return;
-        var rect = wrap.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) return;
+        if (!stage || !wrap) return;
+
+        // Use clientWidth/clientHeight so CSS rotate(90deg) never swaps bounding-box axes
+        var availW = stage.clientWidth;
+        var availH = stage.clientHeight;
+        if (availW <= 0 || availH <= 0) return;
+
+        var aspect = getTargetCanvasAspect();
+        var boardW = availW;
+        var boardH = Math.round(boardW / aspect);
+
+        if (boardH > availH) {
+          boardH = availH;
+          boardW = Math.round(boardH * aspect);
+        }
+
+        boardW = Math.max(1, boardW);
+        boardH = Math.max(1, boardH);
+
+        wrap.style.width = boardW + 'px';
+        wrap.style.height = boardH + 'px';
+
+        var innerW = wrap.clientWidth || boardW;
+        var innerH = wrap.clientHeight || boardH;
         var dpr = window.devicePixelRatio || 1;
-        liveCanvas.width = rect.width * dpr;
-        liveCanvas.height = rect.height * dpr;
+        var targetPxW = Math.max(1, Math.round(innerW * dpr));
+        var targetPxH = Math.max(1, Math.round(innerH * dpr));
+
+        if (liveCanvas.width !== targetPxW || liveCanvas.height !== targetPxH) {
+          liveCanvas.width = targetPxW;
+          liveCanvas.height = targetPxH;
+        }
         redrawAllStrokes();
       }
 
-      window.addEventListener('resize', resizeCanvas);
+      function handleViewportResize() {
+        updateViewportMetrics();
+        setTimeout(updateViewportMetrics, 120);
+        setTimeout(updateViewportMetrics, 320);
+      }
+
+      window.addEventListener('resize', handleViewportResize);
+      window.addEventListener('orientationchange', handleViewportResize);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', handleViewportResize);
+      }
+      if (typeof ResizeObserver !== 'undefined') {
+        var stageEl = document.getElementById('canvas-stage');
+        if (stageEl) {
+          var ro = new ResizeObserver(function() {
+            if (currentScreenId === 'screen-drawing') {
+              resizeCanvas();
+            }
+          });
+          ro.observe(stageEl);
+        }
+      }
+      updateViewportMetrics();
 
       function redrawAllStrokes() {
         var w = liveCanvas.width;
@@ -855,6 +1182,8 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
       // ======================================================================
       var ws = null;
       var hasJoinedLobby = false;
+      var isSharedViewer = false;
+      var wantsIndividualJoin = false;
       var latestGameState = null;
       var celebTimeout = null;
 
@@ -865,7 +1194,8 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
 
         ws.onopen = function() {
           document.getElementById('conn-dot').classList.add('connected');
-          if (hasJoinedLobby) {
+          ws.send(JSON.stringify({ type: 'WATCH_GAME' }));
+          if (hasJoinedLobby && !isSharedViewer) {
             sendJoinMessage();
           }
         };
@@ -936,7 +1266,10 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
       function showCelebration(event) {
         if (!event) return;
         var overlay = document.getElementById('celebration-overlay');
-        document.getElementById('celeb-avatar').src = event.guesserAvatar || '';
+        document.getElementById('celeb-avatar').src = resolveAvatarSrc(
+          event.guesserAvatar,
+          event.guesserName
+        );
         document.getElementById('celeb-title').textContent = event.guesserName + ' got it right!';
         document.getElementById('celeb-word').textContent = '"' + event.word + '"';
         overlay.classList.add('show');
@@ -948,14 +1281,23 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
       }
 
       function showScreen(screenId) {
+        currentScreenId = screenId;
         var screens = document.querySelectorAll('.screen');
         for (var i = 0; i < screens.length; i++) {
           screens[i].classList.remove('active');
         }
         var target = document.getElementById(screenId);
         if (target) target.classList.add('active');
+
+        syncOrientationLock();
+        updateViewportMetrics();
+
         if (screenId === 'screen-drawing') {
-          setTimeout(resizeCanvas, 50);
+          if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(resizeCanvas);
+          }
+          setTimeout(resizeCanvas, 60);
+          setTimeout(resizeCanvas, 240);
         }
       }
 
@@ -968,12 +1310,12 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
           var div = document.createElement('div');
           div.className = 'player-pill';
           var img = document.createElement('img');
-          img.src = p.avatarDataUrl || '';
+          img.src = resolveAvatarSrc(p.avatarDataUrl, p.name);
           var info = document.createElement('div');
           info.className = 'player-pill-info';
           var nm = document.createElement('div');
           nm.className = 'player-pill-name';
-          nm.textContent = p.name + (p.id === savedPlayerId ? ' (You)' : '');
+          nm.textContent = p.name + (!isSharedViewer && p.id === savedPlayerId ? ' (You)' : '');
           var sc = document.createElement('div');
           sc.className = 'player-pill-score';
           sc.textContent = p.score + ' pts';
@@ -1000,41 +1342,81 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
         latestGameState = state;
         activeStrokes = state.strokes || [];
 
-        // Update personal score badge
+        // Auto-enable shared viewer mode when host is in Local Party Mode
+        if (
+          state.settings &&
+          state.settings.localPartyMode !== false &&
+          !hasJoinedLobby &&
+          !wantsIndividualJoin
+        ) {
+          isSharedViewer = true;
+        }
+
+        // Update personal score badge or shared screen badge
         var me = null;
-        for (var i = 0; i < state.players.length; i++) {
-          if (state.players[i].id === savedPlayerId) {
-            me = state.players[i];
-            break;
+        if (!isSharedViewer) {
+          for (var i = 0; i < state.players.length; i++) {
+            if (state.players[i].id === savedPlayerId) {
+              me = state.players[i];
+              break;
+            }
           }
         }
         var scoreBadge = document.getElementById('my-score-badge');
-        if (me) {
+        if (isSharedViewer) {
+          scoreBadge.style.display = 'inline';
+          scoreBadge.textContent = '🛋️ Shared Screen';
+        } else if (me) {
           scoreBadge.style.display = 'inline';
           scoreBadge.textContent = me.score + ' pts';
+        } else {
+          scoreBadge.style.display = 'none';
         }
 
-        if (!hasJoinedLobby) {
+        if (!hasJoinedLobby && !isSharedViewer) {
           showScreen('screen-join');
           return;
         }
 
         if (state.phase === 'LOBBY') {
           showScreen('screen-lobby');
-          document.getElementById('lobby-my-avatar').src = currentAvatarDataUrl;
-          document.getElementById('lobby-my-name').textContent = me ? me.name : nameInput.value;
+          var sharedIcon = document.getElementById('lobby-shared-icon');
+          var myAvatarEl = document.getElementById('lobby-my-avatar');
+          var myNameEl = document.getElementById('lobby-my-name');
+          var mySubEl = document.getElementById('lobby-my-subtitle');
+          var editBtnEl = document.getElementById('edit-profile-btn');
+
+          if (isSharedViewer) {
+            if (sharedIcon) sharedIcon.style.display = 'block';
+            myAvatarEl.style.display = 'none';
+            myNameEl.textContent = 'Shared Guesser Screen';
+            mySubEl.textContent =
+              'Enter player names on the iPad! Keep this device visible so guessers can watch the live drawing.';
+            editBtnEl.textContent = '🙋 Join as Individual Player Instead';
+          } else {
+            if (sharedIcon) sharedIcon.style.display = 'none';
+            myAvatarEl.style.display = 'inline-block';
+            myAvatarEl.src = currentAvatarDataUrl;
+            myNameEl.textContent = me ? me.name : nameInput.value;
+            mySubEl.textContent =
+              "You're connected! Waiting for the host on the iPad to start...";
+            editBtnEl.textContent = '✏️ Edit Name / Retake Selfie';
+          }
           document.getElementById('lobby-count').textContent = state.players.length;
           renderPlayerGrid('lobby-player-list', state.players);
         } else if (state.phase === 'INTERMISSION') {
           showScreen('screen-intermission');
           var drawer = state.players[state.currentDrawerIndex] || state.players[0];
-          var isMeUpNext = drawer && drawer.id === savedPlayerId;
+          var isMeUpNext = !isSharedViewer && drawer && drawer.id === savedPlayerId;
           var card = document.getElementById('intermission-card');
 
           document.getElementById('intermission-round-badge').textContent =
             'Round ' + state.currentRound + ' of ' + state.settings.totalRounds;
           if (drawer) {
-            document.getElementById('intermission-drawer-avatar').src = drawer.avatarDataUrl;
+            document.getElementById('intermission-drawer-avatar').src = resolveAvatarSrc(
+              drawer.avatarDataUrl,
+              drawer.name
+            );
           }
 
           if (isMeUpNext) {
@@ -1054,10 +1436,13 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
         } else if (state.phase === 'DRAWING') {
           showScreen('screen-drawing');
           var currentDrawer = state.players[state.currentDrawerIndex] || state.players[0];
-          var amIDrawing = currentDrawer && currentDrawer.id === savedPlayerId;
+          var amIDrawing = !isSharedViewer && currentDrawer && currentDrawer.id === savedPlayerId;
 
           if (currentDrawer) {
-            document.getElementById('drawing-drawer-avatar').src = currentDrawer.avatarDataUrl;
+            document.getElementById('drawing-drawer-avatar').src = resolveAvatarSrc(
+              currentDrawer.avatarDataUrl,
+              currentDrawer.name
+            );
             document.getElementById('drawing-drawer-name').textContent = currentDrawer.name;
           }
           document.getElementById('drawing-category').textContent =
@@ -1074,7 +1459,7 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
             banner.textContent = '🗣️ SHOUT OUT YOUR GUESS TO THE DRAWER!';
           }
 
-          redrawAllStrokes();
+          resizeCanvas();
         } else if (state.phase === 'GAME_OVER') {
           showScreen('screen-gameover');
           var ranked = state.players.slice().sort(function(a, b) { return b.score - a.score; });
@@ -1096,6 +1481,8 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
         }
         nameInput.style.borderColor = '#475569';
         requestAppFullscreen();
+        isSharedViewer = false;
+        wantsIndividualJoin = false;
         hasJoinedLobby = true;
         sendJoinMessage();
         if (latestGameState) {
@@ -1105,9 +1492,24 @@ export const PHONE_CLIENT_HTML = `<!DOCTYPE html>
         }
       });
 
-      // Edit profile from lobby
+      // Watch as Shared Guesser Screen button handler
+      document.getElementById('watch-shared-btn').addEventListener('click', function() {
+        requestAppFullscreen();
+        isSharedViewer = true;
+        wantsIndividualJoin = false;
+        hasJoinedLobby = false;
+        if (latestGameState) {
+          applyGameState(latestGameState);
+        } else {
+          showScreen('screen-lobby');
+        }
+      });
+
+      // Edit profile / switch to individual join from lobby
       document.getElementById('edit-profile-btn').addEventListener('click', function() {
         hasJoinedLobby = false;
+        isSharedViewer = false;
+        wantsIndividualJoin = true;
         showScreen('screen-join');
       });
 

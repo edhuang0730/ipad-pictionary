@@ -43,6 +43,7 @@ interface DrawingCanvasProps {
   onStrokeEnd: (strokeId: string) => void;
   onUndo: () => void;
   onClear: () => void;
+  onCanvasAspectRatioChange?: (aspectRatio: number) => void;
 }
 
 function pointsToSvgPath(points: Point[], width: number, height: number): string {
@@ -81,6 +82,7 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
   onStrokeEnd,
   onUndo,
   onClear,
+  onCanvasAspectRatioChange,
 }) => {
   const [selectedColor, setSelectedColor] = useState<string>(PALETTE_COLORS[0]);
   const [selectedSizeIdx, setSelectedSizeIdx] = useState<number>(1);
@@ -93,12 +95,16 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
   const activeStrokeIdRef = useRef<string | null>(null);
   const lastPointRef = useRef<Point | null>(null);
 
-  const handleLayout = useCallback((e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    if (width > 0 && height > 0) {
-      setCanvasLayout({ width, height });
-    }
-  }, []);
+  const handleLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      const { width, height } = e.nativeEvent.layout;
+      if (width > 0 && height > 0) {
+        setCanvasLayout({ width, height });
+        onCanvasAspectRatioChange?.(width / height);
+      }
+    },
+    [onCanvasAspectRatioChange]
+  );
 
   const extractNormalizedPoint = (e: GestureResponderEvent): Point => {
     const { locationX, locationY } = e.nativeEvent;

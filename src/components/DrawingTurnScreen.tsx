@@ -23,6 +23,7 @@ interface DrawingTurnScreenProps {
   onSkipWord: () => void;
   onSelectCorrectPlayer: (guesserId: string) => void;
   onEndTurnEarly: () => void;
+  onCanvasAspectRatioChange?: (aspectRatio: number) => void;
 }
 
 export const DrawingTurnScreen: React.FC<DrawingTurnScreenProps> = ({
@@ -36,6 +37,7 @@ export const DrawingTurnScreen: React.FC<DrawingTurnScreenProps> = ({
   onSkipWord,
   onSelectCorrectPlayer,
   onEndTurnEarly,
+  onCanvasAspectRatioChange,
 }) => {
   const [showQrModal, setShowQrModal] = useState(false);
   const [recentAwardBanner, setRecentAwardBanner] = useState<string | null>(
@@ -150,6 +152,7 @@ export const DrawingTurnScreen: React.FC<DrawingTurnScreenProps> = ({
             onStrokeEnd={onStrokeEnd}
             onUndo={onUndo}
             onClear={onClear}
+            onCanvasAspectRatioChange={onCanvasAspectRatioChange}
           />
         </View>
 
@@ -216,7 +219,11 @@ export const DrawingTurnScreen: React.FC<DrawingTurnScreenProps> = ({
       >
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Scan to Join / Reconnect</Text>
+            <Text style={styles.modalTitle}>
+              {state.settings.localPartyMode !== false
+                ? 'Scan on Shared Guesser Device(s)'
+                : 'Scan to Join / Reconnect'}
+            </Text>
             <Text style={styles.modalUrl}>{serverUrl}</Text>
             <View style={styles.modalQrWrap}>
               <QRCode

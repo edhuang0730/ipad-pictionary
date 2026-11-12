@@ -48,12 +48,14 @@ export interface Stroke {
 export interface Player {
   id: string;
   name: string;
-  /** Base64 Data URL of the simplified 128x128 circular selfie avatar */
+  /** Base64 Data URL of the simplified 128x128 circular selfie avatar or emoji:<char>:<hex> */
   avatarDataUrl: string;
   score: number;
   wordsGuessed: number;
   wordsDrawnSuccess: number;
   connected: boolean;
+  /** True when the player was entered directly on the host iPad in Local Party Mode */
+  isLocal?: boolean;
   joinedAt: number;
 }
 
@@ -66,6 +68,8 @@ export interface GameSettings {
   intermissionDurationSec: number;
   category: WordCategory;
   difficulty: WordDifficulty;
+  /** When true, players enter names on the iPad and phones act as shared guesser screens */
+  localPartyMode?: boolean;
 }
 
 export type GamePhase = 'LOBBY' | 'INTERMISSION' | 'DRAWING' | 'GAME_OVER';
@@ -102,6 +106,8 @@ export interface PublicGameState {
   turnWordsCompleted: number;
   /** Current active canvas strokes */
   strokes: Stroke[];
+  /** Width-to-height aspect ratio of the host iPad drawing canvas (default 4/3) */
+  canvasAspectRatio?: number;
   /** Latest correct guess celebration event */
   lastCorrectEvent: CorrectGuessEvent | null;
   /** Word revealed briefly when turn expires or after correct guess */
@@ -129,6 +135,9 @@ export type ClientToServerMessage =
       playerId: string;
       name: string;
       avatarDataUrl: string;
+    }
+  | {
+      type: 'WATCH_GAME';
     }
   | {
       type: 'PING';

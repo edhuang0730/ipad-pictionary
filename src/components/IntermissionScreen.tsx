@@ -63,7 +63,9 @@ export const IntermissionScreen: React.FC<IntermissionScreenProps> = ({
               />
               <Text style={styles.drawerName}>{nextDrawer.name}</Text>
               <Text style={styles.drawerHint}>
-                Everyone else: watch your phone screens & shout out your guesses!
+                {state.settings.localPartyMode !== false
+                  ? 'Guessers: watch the shared device(s) & shout out your guesses!'
+                  : 'Everyone else: watch your phone screens & shout out your guesses!'}
               </Text>
             </View>
           )}

@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   intermissionDurationSec: 10,
   category: 'All',
   difficulty: 'All',
+  localPartyMode: true,
 };
 
 export class GameEngine {
@@ -47,6 +48,7 @@ export class GameEngine {
       currentWordDifficulty: '',
       turnWordsCompleted: 0,
       strokes: [],
+      canvasAspectRatio: 1.3333,
       lastCorrectEvent: null,
       revealedWord: null,
     };
@@ -131,6 +133,7 @@ export class GameEngine {
     playerId?: string;
     name: string;
     avatarDataUrl: string;
+    isLocal?: boolean;
   }): Player {
     const trimmedName = params.name.trim().slice(0, 24) || 'Player';
     let existing = params.playerId
@@ -148,6 +151,9 @@ export class GameEngine {
       if (params.avatarDataUrl) {
         existing.avatarDataUrl = params.avatarDataUrl;
       }
+      if (params.isLocal !== undefined) {
+        existing.isLocal = params.isLocal;
+      }
       existing.connected = true;
       return { ...existing };
     }
@@ -162,6 +168,7 @@ export class GameEngine {
       wordsGuessed: 0,
       wordsDrawnSuccess: 0,
       connected: true,
+      isLocal: params.isLocal ?? false,
       joinedAt: Date.now(),
     };
 
@@ -412,5 +419,18 @@ export class GameEngine {
 
   public clearCanvas(): void {
     this.state.strokes = [];
+  }
+
+  public setCanvasAspectRatio(aspectRatio: number): boolean {
+    if (!Number.isFinite(aspectRatio) || aspectRatio < 0.5 || aspectRatio > 4) {
+      return false;
+    }
+    const rounded = Math.round(aspectRatio * 10000) / 10000;
+    const prev = this.state.canvasAspectRatio ?? 1.3333;
+    if (Math.abs(rounded - prev) < 0.005) {
+      return false;
+    }
+    this.state.canvasAspectRatio = rounded;
+    return true;
   }
 }

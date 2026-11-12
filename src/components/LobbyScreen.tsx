@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
+  TextInput,
   TouchableOpacity,
   ScrollView,
   StyleSheet,
@@ -15,7 +16,11 @@ import {
 } from '../types/game';
 import { WORD_CATEGORIES, WORD_DIFFICULTIES } from '../data/words';
 import { ServerStatus } from '../server/EmbeddedServer';
-import { PlayerAvatar } from './PlayerAvatar';
+import {
+  formatEmojiAvatarUri,
+  LOCAL_AVATAR_PRESETS,
+  PlayerAvatar,
+} from './PlayerAvatar';
 
 interface LobbyScreenProps {
   players: Player[];
@@ -25,6 +30,7 @@ interface LobbyScreenProps {
   onToggleMute: () => void;
   onUpdateSettings: (partial: Partial<GameSettings>) => void;
   onRemovePlayer: (playerId: string) => void;
+  onAddLocalPlayer: (name: string, avatarDataUrl: string) => void;
   onAddDemoPlayer: () => void;
   onStartGame: () => void;
 }
@@ -40,10 +46,29 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   onToggleMute,
   onUpdateSettings,
   onRemovePlayer,
+  onAddLocalPlayer,
   onAddDemoPlayer,
   onStartGame,
 }) => {
+  const [newPlayerName, setNewPlayerName] = useState('');
+  const [selectedPresetIdx, setSelectedPresetIdx] = useState(0);
+
   const canStart = players.length >= 2;
+  const isLocalPartyMode = settings.localPartyMode !== false;
+  const currentPreset =
+    LOCAL_AVATAR_PRESETS[selectedPresetIdx % LOCAL_AVATAR_PRESETS.length];
+
+  const handleSubmitNewPlayer = () => {
+    const trimmed = newPlayerName.trim();
+    if (!trimmed) return;
+    const avatarUri = formatEmojiAvatarUri(
+      currentPreset.emoji,
+      currentPreset.bg
+    );
+    onAddLocalPlayer(trimmed, avatarUri);
+    setNewPlayerName('');
+    setSelectedPresetIdx((prev) => (prev + 1) % LOCAL_AVATAR_PRESETS.length);
+  };
 
   return (
     <View style={styles.container}>
@@ -93,24 +118,75 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
 
       {/* Main Split Content */}
       <View style={styles.mainRow}>
-        {/* LEFT COLUMN: QR Code + Game Settings */}
+        {/* LEFT COLUMN: Mode Selector + QR Code + Game Settings */}
         <ScrollView
           style={styles.leftCol}
           contentContainerStyle={styles.leftColContent}
         >
+          {/* Party Mode Selector Card */}
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>🎮 How Are You Playing?</Text>
+            <View style={styles.modeToggleRow}>
+              <TouchableOpacity
+                onPress={() => onUpdateSettings({ localPartyMode: true })}
+                style={[
+                  styles.modeOptionBtn,
+                  isLocalPartyMode && styles.modeOptionBtnActive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.modeOptionTitle,
+                    isLocalPartyMode && styles.modeOptionTitleActive,
+                  ]}
+                >
+                  🛋️ Local Party Mode
+                </Text>
+                <Text style={styles.modeOptionDesc}>
+                  Enter names on iPad • Share 1+ phones/screens to guess
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => onUpdateSettings({ localPartyMode: false })}
+                style={[
+                  styles.modeOptionBtn,
+                  !isLocalPartyMode && styles.modeOptionBtnActive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.modeOptionTitle,
+                    !isLocalPartyMode && styles.modeOptionTitleActive,
+                  ]}
+                >
+                  📱 Individual Phones
+                </Text>
+                <Text style={styles.modeOptionDesc}>
+                  Each player joins with their own phone & selfie
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
           {/* QR Code Card */}
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>📱 Scan to Join on Phone</Text>
+            <Text style={styles.sectionTitle}>
+              {isLocalPartyMode
+                ? '📺 Connect Shared Guesser Device(s)'
+                : '📱 Scan to Join on Phone'}
+            </Text>
             <Text style={styles.sectionHint}>
-              Open your phone camera, scan the QR code, snap a selfie & enter
-              your name!
+              {isLocalPartyMode
+                ? 'Scan on 1 or more shared phones/tablets to mirror the live drawing canvas & word hints for guessers — no phone sign-up required!'
+                : 'Open your phone camera, scan the QR code, snap a selfie & enter your name!'}
             </Text>
 
             <View style={styles.qrRow}>
               <View style={styles.qrBox}>
                 <QRCode
                   value={serverStatus.url || 'http://192.168.1.100:8080'}
-                  size={156}
+                  size={140}
                   backgroundColor="#FFFFFF"
                   color="#0F172A"
                 />
@@ -121,11 +197,31 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 <View style={styles.urlPill}>
                   <Text style={styles.urlText}>{serverStatus.url}</Text>
                 </View>
-                <Text style={styles.stepItem}>1️⃣ Connect to the same Wi-Fi</Text>
-                <Text style={styles.stepItem}>2️⃣ Take a selfie for your avatar</Text>
-                <Text style={styles.stepItem}>
-                  3️⃣ Screen auto-locks to Fullscreen!
-                </Text>
+                {isLocalPartyMode ? (
+                  <>
+                    <Text style={styles.stepItem}>
+                      1️⃣ Enter all player names on the iPad →
+                    </Text>
+                    <Text style={styles.stepItem}>
+                      2️⃣ Scan QR on 1+ shared phones to watch live
+                    </Text>
+                    <Text style={styles.stepItem}>
+                      3️⃣ Pass the iPad to draw; guessers share screens!
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <Text style={styles.stepItem}>
+                      1️⃣ Connect to the same Wi-Fi
+                    </Text>
+                    <Text style={styles.stepItem}>
+                      2️⃣ Take a selfie for your avatar
+                    </Text>
+                    <Text style={styles.stepItem}>
+                      3️⃣ Screen auto-locks to Fullscreen!
+                    </Text>
+                  </>
+                )}
               </View>
             </View>
           </View>
@@ -225,15 +321,15 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           </View>
         </ScrollView>
 
-        {/* RIGHT COLUMN: Connected Players & Start Button */}
+        {/* RIGHT COLUMN: Player Entry & Connected Players & Start Button */}
         <View style={styles.rightCol}>
           <View style={styles.playersHeader}>
             <View>
               <Text style={styles.sectionTitle}>
-                👥 Connected Players ({players.length})
+                👥 Players ({players.length})
               </Text>
               <Text style={styles.sectionHint}>
-                Minimum 2 players required to start
+                Minimum 2 players required • Enter names below or join by phone
               </Text>
             </View>
 
@@ -241,8 +337,64 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               onPress={onAddDemoPlayer}
               style={styles.demoPlayerBtn}
             >
-              <Text style={styles.demoPlayerBtnText}>+ Add Local Player</Text>
+              <Text style={styles.demoPlayerBtnText}>+ Quick Demo</Text>
             </TouchableOpacity>
+          </View>
+
+          {/* Direct iPad Player Name Entry Box */}
+          <View style={styles.addPlayerCard}>
+            <View style={styles.addPlayerInputRow}>
+              <PlayerAvatar
+                uri={formatEmojiAvatarUri(
+                  currentPreset.emoji,
+                  currentPreset.bg
+                )}
+                name={newPlayerName || 'P'}
+                size={44}
+                borderColor="#FDE047"
+              />
+              <TextInput
+                style={styles.playerNameInput}
+                value={newPlayerName}
+                onChangeText={setNewPlayerName}
+                placeholder="Enter player name on iPad..."
+                placeholderTextColor="#64748B"
+                maxLength={24}
+                returnKeyType="done"
+                blurOnSubmit={false}
+                onSubmitEditing={handleSubmitNewPlayer}
+              />
+              <TouchableOpacity
+                onPress={handleSubmitNewPlayer}
+                disabled={!newPlayerName.trim()}
+                style={[
+                  styles.addPlayerSubmitBtn,
+                  !newPlayerName.trim() && styles.addPlayerSubmitBtnDisabled,
+                ]}
+              >
+                <Text style={styles.addPlayerSubmitText}>+ Add Player</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.avatarPickerRow}>
+              {LOCAL_AVATAR_PRESETS.map((preset, idx) => {
+                const selected =
+                  idx === selectedPresetIdx % LOCAL_AVATAR_PRESETS.length;
+                return (
+                  <TouchableOpacity
+                    key={preset.emoji}
+                    onPress={() => setSelectedPresetIdx(idx)}
+                    style={[
+                      styles.avatarChip,
+                      { backgroundColor: preset.bg },
+                      selected && styles.avatarChipSelected,
+                    ]}
+                  >
+                    <Text style={styles.avatarChipEmoji}>{preset.emoji}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </View>
 
           <ScrollView
@@ -251,11 +403,11 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           >
             {players.length === 0 ? (
               <View style={styles.emptyBox}>
-                <Text style={styles.emptyIcon}>🤳</Text>
-                <Text style={styles.emptyTitle}>Waiting for Players...</Text>
+                <Text style={styles.emptyIcon}>🛋️</Text>
+                <Text style={styles.emptyTitle}>Add Players to Begin!</Text>
                 <Text style={styles.emptySub}>
-                  Scan the QR code with your phones or tap "+ Add Local Player"
-                  above to add players directly on the iPad.
+                  Type each player's name above and tap "+ Add Player" so
+                  everyone can share devices, or scan the QR code on phones.
                 </Text>
               </View>
             ) : (
@@ -264,7 +416,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   <PlayerAvatar
                     uri={p.avatarDataUrl}
                     name={p.name}
-                    size={62}
+                    size={56}
                     borderColor={p.connected ? '#818CF8' : '#64748B'}
                   />
                   <View style={styles.playerCardInfo}>
@@ -277,10 +429,20 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                     <Text
                       style={[
                         styles.playerStatus,
-                        { color: p.connected ? '#34D399' : '#94A3B8' },
+                        {
+                          color: p.isLocal
+                            ? '#38BDF8'
+                            : p.connected
+                            ? '#34D399'
+                            : '#94A3B8',
+                        },
                       ]}
                     >
-                      {p.connected ? '● Ready' : '○ Offline'}
+                      {p.isLocal
+                        ? '● Local Party (iPad)'
+                        : p.connected
+                        ? '● Phone Connected'
+                        : '○ Offline'}
                     </Text>
                   </View>
                   <TouchableOpacity
@@ -431,6 +593,38 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
   },
+  modeToggleRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 10,
+  },
+  modeOptionBtn: {
+    flex: 1,
+    backgroundColor: '#0F172A',
+    borderWidth: 2,
+    borderColor: '#334155',
+    borderRadius: 14,
+    padding: 12,
+    gap: 4,
+  },
+  modeOptionBtnActive: {
+    backgroundColor: 'rgba(79, 70, 229, 0.22)',
+    borderColor: '#818CF8',
+  },
+  modeOptionTitle: {
+    color: '#CBD5E1',
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  modeOptionTitleActive: {
+    color: '#FDE047',
+  },
+  modeOptionDesc: {
+    color: '#94A3B8',
+    fontSize: 11,
+    fontWeight: '600',
+    lineHeight: 15,
+  },
   qrRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -523,6 +717,73 @@ const styles = StyleSheet.create({
     color: '#E2E8F0',
     fontSize: 13,
     fontWeight: '700',
+  },
+  addPlayerCard: {
+    backgroundColor: '#0F172A',
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#475569',
+    marginBottom: 12,
+    gap: 10,
+  },
+  addPlayerInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  playerNameInput: {
+    flex: 1,
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderColor: '#475569',
+    borderRadius: 11,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    color: '#F8FAFC',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  addPlayerSubmitBtn: {
+    backgroundColor: '#4F46E5',
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    borderRadius: 11,
+    borderWidth: 1,
+    borderColor: '#818CF8',
+  },
+  addPlayerSubmitBtnDisabled: {
+    backgroundColor: '#334155',
+    borderColor: '#475569',
+    opacity: 0.6,
+  },
+  addPlayerSubmitText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  avatarPickerRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  avatarChip: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: 'transparent',
+    opacity: 0.72,
+  },
+  avatarChipSelected: {
+    borderColor: '#FDE047',
+    opacity: 1,
+    transform: [{ scale: 1.08 }],
+  },
+  avatarChipEmoji: {
+    fontSize: 17,
   },
   playersScroll: {
     flex: 1,

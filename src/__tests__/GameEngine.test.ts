@@ -275,4 +275,50 @@ describe('GameEngine State Machine & Rapid-Fire Rules', () => {
     assert.equal(engine.getHostState().strokes.length, 1);
     assert.equal(engine.getHostState().strokes[0].id, 'box_1');
   });
+
+  it('tracks and syncs the host canvas horizontal aspect ratio for connected phones', () => {
+    const engine = new GameEngine();
+    assert.equal(engine.getPublicState().canvasAspectRatio, 1.3333);
+
+    // Updating with real iPad canvas aspect ratio (e.g. 815 / 650 = 1.2538)
+    assert.equal(engine.setCanvasAspectRatio(815 / 650), true);
+    assert.equal(engine.getPublicState().canvasAspectRatio, 1.2538);
+
+    // Tiny sub-0.005 layout jitter does not trigger redundant broadcasts
+    assert.equal(engine.setCanvasAspectRatio(1.255), false);
+
+    // Invalid aspect ratios are ignored safely
+    assert.equal(engine.setCanvasAspectRatio(0), false);
+    assert.equal(engine.setCanvasAspectRatio(NaN), false);
+    assert.equal(engine.getPublicState().canvasAspectRatio, 1.2538);
+  });
+
+  it('supports Local Party Mode with direct iPad player entry and shared guesser settings', () => {
+    const engine = new GameEngine();
+    assert.equal(engine.getPublicState().settings.localPartyMode, true);
+
+    const p1 = engine.upsertPlayer({
+      name: 'Maya',
+      avatarDataUrl: 'emoji:🦊:#EA580C',
+      isLocal: true,
+    });
+    const p2 = engine.upsertPlayer({
+      name: 'Liam',
+      avatarDataUrl: 'emoji:🐼:#2563EB',
+      isLocal: true,
+    });
+
+    assert.equal(p1.isLocal, true);
+    assert.equal(p2.isLocal, true);
+    assert.equal(engine.startGame(), true);
+
+    engine.beginDrawingTurn();
+    const evt = engine.markPlayerCorrect(p2.id);
+    assert.ok(evt);
+    assert.equal(evt.guesserName, 'Liam');
+    assert.equal(evt.guesserAvatar, 'emoji:🐼:#2563EB');
+
+    engine.updateSettings({ localPartyMode: false });
+    assert.equal(engine.getPublicState().settings.localPartyMode, false);
+  });
 });

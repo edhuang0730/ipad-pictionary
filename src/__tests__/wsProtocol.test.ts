@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import {
   computeWebSocketAcceptKey,
   decodeWebSocketFrames,
@@ -9,6 +10,7 @@ import {
   utf8Encode,
 } from '../server/wsProtocol';
 import { TcpHttpWsRouter } from '../server/EmbeddedServer';
+import { PHONE_CLIENT_HTML } from '../webClient/phoneClientHtml';
 
 /**
  * Helper to create a masked Client-to-Server WebSocket frame (as browsers send).
@@ -159,5 +161,20 @@ describe('HTTP & RFC 6455 WebSocket Protocol Engine', () => {
     assert.deepEqual(JSON.parse(decodedReply.frames[0].text!), {
       type: 'PONG',
     });
+  });
+
+  it('includes valid embedded JS and landscape drawing board rotation in PHONE_CLIENT_HTML', () => {
+    assert.ok(PHONE_CLIENT_HTML.includes("screen.orientation.lock('landscape')"));
+    assert.ok(PHONE_CLIENT_HTML.includes('css-rotated-landscape'));
+    assert.ok(PHONE_CLIENT_HTML.includes('canvasAspectRatio'));
+    assert.ok(PHONE_CLIENT_HTML.includes('id="canvas-stage"'));
+    assert.ok(PHONE_CLIENT_HTML.includes('WATCH_GAME'));
+    assert.ok(PHONE_CLIENT_HTML.includes('watch-shared-btn'));
+    assert.ok(PHONE_CLIENT_HTML.includes('resolveAvatarSrc'));
+
+    const scriptMatch = PHONE_CLIENT_HTML.match(/<script>([\s\S]*?)<\/script>/);
+    assert.ok(scriptMatch && scriptMatch[1], 'Expected embedded <script> block');
+    // Ensure zero JS syntax errors inside the embedded phone client script
+    assert.doesNotThrow(() => new vm.Script(scriptMatch[1]));
   });
 });
