@@ -6,12 +6,17 @@ import { GameEngine } from './src/engine/GameEngine';
 import { EmbeddedGameServer, ServerStatus } from './src/server/EmbeddedServer';
 import {
   ClientToServerMessage,
+  CustomWordDeck,
   GameSettings,
   HostGameState,
   Point,
   ServerToClientMessage,
   Stroke,
 } from './src/types/game';
+import {
+  loadCustomDecks,
+  saveCustomDecks,
+} from './src/storage/customDeckStorage';
 import { LobbyScreen } from './src/components/LobbyScreen';
 import { IntermissionScreen } from './src/components/IntermissionScreen';
 import { DrawingTurnScreen } from './src/components/DrawingTurnScreen';
@@ -43,6 +48,7 @@ export default function App() {
     url: 'http://127.0.0.1:8080',
   });
   const [isMuted, setIsMuted] = useState<boolean>(false);
+  const [customDecks, setCustomDecks] = useState<CustomWordDeck[]>([]);
 
   const syncAndBroadcastState = useCallback(() => {
     const engine = engineRef.current;
@@ -52,6 +58,20 @@ export default function App() {
       type: 'STATE_SYNC',
       state: engine.getPublicState(),
     });
+  }, []);
+
+  // Load saved custom word decks from on-device storage on mount
+  useEffect(() => {
+    let mounted = true;
+    loadCustomDecks().then((loaded) => {
+      if (!mounted) return;
+      setCustomDecks(loaded);
+      engineRef.current.setCustomDecks(loaded);
+      setGameState(engineRef.current.getHostState());
+    });
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   // Lock iPad to Landscape Orientation on mount
@@ -199,6 +219,36 @@ export default function App() {
     syncAndBroadcastState();
   };
 
+  const handleSaveCustomDeck = (deck: CustomWordDeck) => {
+    setCustomDecks((prev) => {
+      const exists = prev.some((d) => d.id === deck.id);
+      const next = exists
+        ? prev.map((d) => (d.id === deck.id ? deck : d))
+        : [deck, ...prev];
+      engineRef.current.setCustomDecks(next);
+      saveCustomDecks(next);
+      return next;
+    });
+
+    const currentIds = engineRef.current.getHostState().settings.activeCustomDeckIds ?? [];
+    if (!currentIds.includes(deck.id)) {
+      engineRef.current.updateSettings({
+        activeCustomDeckIds: [...currentIds, deck.id],
+      });
+    }
+    syncAndBroadcastState();
+  };
+
+  const handleDeleteCustomDeck = (deckId: string) => {
+    setCustomDecks((prev) => {
+      const next = prev.filter((d) => d.id !== deckId);
+      engineRef.current.setCustomDecks(next);
+      saveCustomDecks(next);
+      return next;
+    });
+    syncAndBroadcastState();
+  };
+
   const handleRemovePlayer = (playerId: string) => {
     engineRef.current.removePlayer(playerId);
     syncAndBroadcastState();
@@ -342,10 +392,13 @@ export default function App() {
         <LobbyScreen
           players={gameState.players}
           settings={gameState.settings}
+          customDecks={customDecks}
           serverStatus={serverStatus}
           isMuted={isMuted}
           onToggleMute={handleToggleMute}
           onUpdateSettings={handleUpdateSettings}
+          onSaveCustomDeck={handleSaveCustomDeck}
+          onDeleteCustomDeck={handleDeleteCustomDeck}
           onRemovePlayer={handleRemovePlayer}
           onAddLocalPlayer={handleAddLocalPlayer}
           onAddDemoPlayer={handleAddDemoPlayer}

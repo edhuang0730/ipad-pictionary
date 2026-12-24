@@ -6,12 +6,24 @@ export type WordCategory =
   | 'Pop Culture & Movies'
   | 'Everyday Life';
 
+export type BuiltInWordCategory = Exclude<WordCategory, 'All'>;
+
 export type WordDifficulty = 'All' | 'Easy' | 'Medium' | 'Hard';
 
 export interface WordEntry {
   word: string;
-  category: Exclude<WordCategory, 'All'>;
+  category: BuiltInWordCategory | string;
   difficulty: Exclude<WordDifficulty, 'All'>;
+}
+
+export interface CustomWordDeck {
+  id: string;
+  name: string;
+  topic: string;
+  sourceLabel: string;
+  words: WordEntry[];
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface Point {
@@ -70,6 +82,10 @@ export interface GameSettings {
   difficulty: WordDifficulty;
   /** When true, players enter names on the iPad and phones act as shared guesser screens */
   localPartyMode?: boolean;
+  /** Selected custom word deck IDs (empty/undefined uses built-in categories only) */
+  activeCustomDeckIds?: string[];
+  /** When true and custom decks are selected, mixes custom words with the selected built-in category */
+  mixCustomWithBuiltIn?: boolean;
 }
 
 export type GamePhase = 'LOBBY' | 'INTERMISSION' | 'DRAWING' | 'GAME_OVER';

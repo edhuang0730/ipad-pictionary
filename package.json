@@ -8,11 +8,12 @@
     "web": "expo start --web",
     "lan-host": "node scripts/lan-dev-server.js",
     "typecheck": "tsc --noEmit",
-    "test": "node --import ./scripts/ts-loader.mjs --test src/__tests__/wsProtocol.test.ts src/__tests__/GameEngine.test.ts"
+    "test": "node --import ./scripts/ts-loader.mjs --test src/__tests__/wsProtocol.test.ts src/__tests__/GameEngine.test.ts src/__tests__/topicWordGenerator.test.ts"
   },
   "dependencies": {
     "expo": "~52.0.0",
     "expo-av": "~15.0.1",
+    "expo-file-system": "~18.0.12",
     "expo-keep-awake": "~14.0.1",
     "expo-network": "~7.0.2",
     "expo-screen-orientation": "~8.0.3",

@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import {
+  CustomWordDeck,
   GameSettings,
   Player,
   WordCategory,
@@ -21,14 +22,18 @@ import {
   LOCAL_AVATAR_PRESETS,
   PlayerAvatar,
 } from './PlayerAvatar';
+import { CustomDeckModal } from './CustomDeckModal';
 
 interface LobbyScreenProps {
   players: Player[];
   settings: GameSettings;
+  customDecks: CustomWordDeck[];
   serverStatus: ServerStatus;
   isMuted: boolean;
   onToggleMute: () => void;
   onUpdateSettings: (partial: Partial<GameSettings>) => void;
+  onSaveCustomDeck: (deck: CustomWordDeck) => void;
+  onDeleteCustomDeck: (deckId: string) => void;
   onRemovePlayer: (playerId: string) => void;
   onAddLocalPlayer: (name: string, avatarDataUrl: string) => void;
   onAddDemoPlayer: () => void;
@@ -41,10 +46,13 @@ const ROUND_OPTIONS = [1, 2, 3, 4, 5];
 export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   players,
   settings,
+  customDecks,
   serverStatus,
   isMuted,
   onToggleMute,
   onUpdateSettings,
+  onSaveCustomDeck,
+  onDeleteCustomDeck,
   onRemovePlayer,
   onAddLocalPlayer,
   onAddDemoPlayer,
@@ -52,11 +60,45 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
 }) => {
   const [newPlayerName, setNewPlayerName] = useState('');
   const [selectedPresetIdx, setSelectedPresetIdx] = useState(0);
+  const [deckModalVisible, setDeckModalVisible] = useState(false);
+  const [editingDeck, setEditingDeck] = useState<CustomWordDeck | null>(null);
 
   const canStart = players.length >= 2;
   const isLocalPartyMode = settings.localPartyMode !== false;
+  const activeCustomIds = settings.activeCustomDeckIds ?? [];
+  const hasActiveCustomDecks = activeCustomIds.length > 0;
+  const mixCustomWithBuiltIn = !!settings.mixCustomWithBuiltIn;
   const currentPreset =
     LOCAL_AVATAR_PRESETS[selectedPresetIdx % LOCAL_AVATAR_PRESETS.length];
+
+  const handleToggleCustomDeck = (deckId: string) => {
+    const isSelected = activeCustomIds.includes(deckId);
+    const nextIds = isSelected
+      ? activeCustomIds.filter((id) => id !== deckId)
+      : [...activeCustomIds, deckId];
+    onUpdateSettings({
+      activeCustomDeckIds: nextIds,
+      mixCustomWithBuiltIn: nextIds.length > 0 ? mixCustomWithBuiltIn : false,
+    });
+  };
+
+  const handleSelectBuiltInCategory = (cat: WordCategory) => {
+    if (hasActiveCustomDecks && !mixCustomWithBuiltIn) {
+      onUpdateSettings({ category: cat, activeCustomDeckIds: [] });
+    } else {
+      onUpdateSettings({ category: cat });
+    }
+  };
+
+  const handleOpenNewDeckModal = () => {
+    setEditingDeck(null);
+    setDeckModalVisible(true);
+  };
+
+  const handleOpenEditDeckModal = (deck: CustomWordDeck) => {
+    setEditingDeck(deck);
+    setDeckModalVisible(true);
+  };
 
   const handleSubmitNewPlayer = () => {
     const trimmed = newPlayerName.trim();
@@ -278,14 +320,21 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
             </View>
 
             {/* Word Category */}
-            <Text style={styles.settingLabel}>Word Category</Text>
+            <Text style={styles.settingLabel}>
+              Built-In Word Category
+              {hasActiveCustomDecks && !mixCustomWithBuiltIn
+                ? ' (Custom Deck Active)'
+                : ''}
+            </Text>
             <View style={styles.chipRow}>
               {WORD_CATEGORIES.map((cat: WordCategory) => {
-                const active = settings.category === cat;
+                const active =
+                  settings.category === cat &&
+                  (!hasActiveCustomDecks || mixCustomWithBuiltIn);
                 return (
                   <TouchableOpacity
                     key={cat}
-                    onPress={() => onUpdateSettings({ category: cat })}
+                    onPress={() => handleSelectBuiltInCategory(cat)}
                     style={[styles.chip, active && styles.chipActive]}
                   >
                     <Text
@@ -297,6 +346,88 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 );
               })}
             </View>
+
+            {/* Automated Custom Topic Decks */}
+            <View style={styles.customDecksHeaderRow}>
+              <Text style={[styles.settingLabel, { marginTop: 0, marginBottom: 0 }]}>
+                ✨ Custom Topic Decks ({customDecks.length})
+              </Text>
+              <TouchableOpacity
+                onPress={handleOpenNewDeckModal}
+                style={styles.generateDeckBtn}
+              >
+                <Text style={styles.generateDeckBtnText}>
+                  + Generate Topic Deck
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {customDecks.length === 0 ? (
+              <Text style={styles.customDecksEmptyHint}>
+                Generate a word list for any topic — e.g. "League of Legends",
+                "Greek Gods", "Pokémon", or "Kitchen"!
+              </Text>
+            ) : (
+              <View style={styles.chipRow}>
+                {customDecks.map((deck) => {
+                  const selected = activeCustomIds.includes(deck.id);
+                  return (
+                    <View
+                      key={deck.id}
+                      style={[
+                        styles.customDeckChipWrap,
+                        selected && styles.customDeckChipWrapActive,
+                      ]}
+                    >
+                      <TouchableOpacity
+                        onPress={() => handleToggleCustomDeck(deck.id)}
+                        style={styles.customDeckChipMain}
+                      >
+                        <Text
+                          style={[
+                            styles.chipText,
+                            selected && styles.customDeckChipTextActive,
+                          ]}
+                        >
+                          ✨ {deck.name} ({deck.words.length})
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => handleOpenEditDeckModal(deck)}
+                        style={styles.customDeckEditBtn}
+                      >
+                        <Text style={styles.customDeckEditText}>✏️</Text>
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+
+            {hasActiveCustomDecks && (
+              <TouchableOpacity
+                onPress={() =>
+                  onUpdateSettings({
+                    mixCustomWithBuiltIn: !mixCustomWithBuiltIn,
+                  })
+                }
+                style={[
+                  styles.mixToggleBtn,
+                  mixCustomWithBuiltIn && styles.mixToggleBtnActive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.mixToggleText,
+                    mixCustomWithBuiltIn && styles.mixToggleTextActive,
+                  ]}
+                >
+                  {mixCustomWithBuiltIn
+                    ? `🔀 Mixing Custom Deck(s) + Built-In "${settings.category}"`
+                    : '🎯 Playing Custom Deck(s) Only — Tap to Mix with Built-In Words'}
+                </Text>
+              </TouchableOpacity>
+            )}
 
             {/* Difficulty */}
             <Text style={styles.settingLabel}>Word Difficulty</Text>
@@ -469,6 +600,20 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           </TouchableOpacity>
         </View>
       </View>
+
+      <CustomDeckModal
+        visible={deckModalVisible}
+        editingDeck={editingDeck}
+        onClose={() => setDeckModalVisible(false)}
+        onSaveDeck={(deck) => {
+          onSaveCustomDeck(deck);
+          setDeckModalVisible(false);
+        }}
+        onDeleteDeck={(deckId) => {
+          onDeleteCustomDeck(deckId);
+          setDeckModalVisible(false);
+        }}
+      />
     </View>
   );
 };
@@ -698,6 +843,84 @@ const styles = StyleSheet.create({
   },
   chipTextActive: {
     color: '#FFFFFF',
+  },
+  customDecksHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 14,
+    marginBottom: 8,
+  },
+  generateDeckBtn: {
+    backgroundColor: '#4F46E5',
+    borderWidth: 1,
+    borderColor: '#818CF8',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+  },
+  generateDeckBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  customDecksEmptyHint: {
+    color: '#64748B',
+    fontSize: 12,
+    fontWeight: '600',
+    fontStyle: 'italic',
+  },
+  customDeckChipWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#0F172A',
+    borderWidth: 1,
+    borderColor: '#475569',
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
+  customDeckChipWrapActive: {
+    backgroundColor: 'rgba(124, 58, 237, 0.3)',
+    borderColor: '#A78BFA',
+  },
+  customDeckChipMain: {
+    paddingLeft: 11,
+    paddingRight: 8,
+    paddingVertical: 7,
+  },
+  customDeckChipTextActive: {
+    color: '#FDE047',
+  },
+  customDeckEditBtn: {
+    borderLeftWidth: 1,
+    borderLeftColor: '#334155',
+    paddingHorizontal: 8,
+    paddingVertical: 7,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+  },
+  customDeckEditText: {
+    fontSize: 12,
+  },
+  mixToggleBtn: {
+    marginTop: 8,
+    backgroundColor: '#0F172A',
+    borderWidth: 1,
+    borderColor: '#334155',
+    borderRadius: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+  },
+  mixToggleBtnActive: {
+    backgroundColor: 'rgba(16, 185, 129, 0.14)',
+    borderColor: '#10B981',
+  },
+  mixToggleText: {
+    color: '#94A3B8',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  mixToggleTextActive: {
+    color: '#34D399',
   },
   playersHeader: {
     flexDirection: 'row',

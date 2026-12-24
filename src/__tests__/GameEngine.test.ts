@@ -321,4 +321,70 @@ describe('GameEngine State Machine & Rapid-Fire Rules', () => {
     engine.updateSettings({ localPartyMode: false });
     assert.equal(engine.getPublicState().settings.localPartyMode, false);
   });
+
+  it('supports standalone and mixed custom topic decks without leaking words to PublicGameState', () => {
+    // Unicode accented character masking check
+    assert.equal(createMaskedWordHint('Pokémon'), '_ _ _ _ _ _ _  (7)');
+
+    const engine = new GameEngine();
+    engine.upsertPlayer({ name: 'Alice', avatarDataUrl: '' });
+    engine.upsertPlayer({ name: 'Bob', avatarDataUrl: '' });
+
+    const lolDeck = {
+      id: 'deck_lol',
+      name: 'League of Legends',
+      topic: 'League of Legends',
+      sourceLabel: 'Riot Data Dragon',
+      words: [
+        { word: 'Ahri', category: 'League of Legends', difficulty: 'Easy' as const },
+        { word: 'Infinity Edge', category: 'League of Legends', difficulty: 'Medium' as const },
+        { word: "Rabadon's Deathcap", category: 'League of Legends', difficulty: 'Hard' as const },
+      ],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+
+    engine.setCustomDecks([lolDeck]);
+    engine.updateSettings({
+      activeCustomDeckIds: ['deck_lol'],
+      mixCustomWithBuiltIn: false,
+      difficulty: 'All',
+    });
+
+    engine.startGame();
+    engine.beginDrawingTurn();
+
+    const allowedWords = new Set(lolDeck.words.map((w) => w.word));
+    for (let i = 0; i < 6; i++) {
+      const host = engine.getHostState();
+      const pub = engine.getPublicState() as any;
+      assert.ok(
+        allowedWords.has(host.currentWord),
+        `Expected custom deck word, got: ${host.currentWord}`
+      );
+      assert.equal(host.currentWordCategory, 'League of Legends');
+      assert.equal(pub.currentWord, undefined);
+      assert.equal(pub.customDecks, undefined);
+      engine.skipWord();
+    }
+
+    // Mix mode: combines custom deck words + built-in category
+    engine.returnToLobby();
+    engine.updateSettings({
+      category: 'Animals & Nature',
+      activeCustomDeckIds: ['deck_lol'],
+      mixCustomWithBuiltIn: true,
+      difficulty: 'Easy',
+    });
+    engine.startGame();
+    engine.beginDrawingTurn();
+
+    const seenCategories = new Set<string>();
+    for (let i = 0; i < 30; i++) {
+      seenCategories.add(engine.getHostState().currentWordCategory);
+      engine.skipWord();
+    }
+    assert.ok(seenCategories.has('League of Legends'));
+    assert.ok(seenCategories.has('Animals & Nature'));
+  });
 });

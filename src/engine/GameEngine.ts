@@ -1,5 +1,6 @@
 import {
   CorrectGuessEvent,
+  CustomWordDeck,
   GameSettings,
   HostGameState,
   Player,
@@ -20,10 +21,13 @@ export const DEFAULT_SETTINGS: GameSettings = {
   category: 'All',
   difficulty: 'All',
   localPartyMode: true,
+  activeCustomDeckIds: [],
+  mixCustomWithBuiltIn: false,
 };
 
 export class GameEngine {
   private state: HostGameState;
+  private customDecks: CustomWordDeck[] = [];
   private deck: WordEntry[] = [];
   private deckCursor: number = 0;
 
@@ -59,9 +63,35 @@ export class GameEngine {
   private reshuffleDeck(): void {
     this.deck = buildShuffledDeck(
       this.state.settings.category,
-      this.state.settings.difficulty
+      this.state.settings.difficulty,
+      {
+        customDecks: this.customDecks,
+        activeCustomDeckIds: this.state.settings.activeCustomDeckIds,
+        mixCustomWithBuiltIn: this.state.settings.mixCustomWithBuiltIn,
+      }
     );
     this.deckCursor = 0;
+  }
+
+  public setCustomDecks(decks: CustomWordDeck[]): void {
+    this.customDecks = decks.map((d) => ({
+      ...d,
+      words: d.words.map((w) => ({ ...w })),
+    }));
+    // Prune any activeCustomDeckIds that no longer exist
+    if (
+      this.state.settings.activeCustomDeckIds &&
+      this.state.settings.activeCustomDeckIds.length > 0
+    ) {
+      const validIds = new Set(this.customDecks.map((d) => d.id));
+      this.state.settings.activeCustomDeckIds =
+        this.state.settings.activeCustomDeckIds.filter((id) =>
+          validIds.has(id)
+        );
+    }
+    if (this.state.phase === 'LOBBY') {
+      this.reshuffleDeck();
+    }
   }
 
   private drawNextWordEntry(): WordEntry {
@@ -85,7 +115,10 @@ export class GameEngine {
     return {
       ...this.state,
       players: this.state.players.map((p) => ({ ...p })),
-      settings: { ...this.state.settings },
+      settings: {
+        ...this.state.settings,
+        activeCustomDeckIds: [...(this.state.settings.activeCustomDeckIds ?? [])],
+      },
       strokes: this.state.strokes.map((s) => ({
         ...s,
         points: [...s.points],
@@ -103,16 +136,31 @@ export class GameEngine {
   public updateSettings(partial: Partial<GameSettings>): PublicGameState {
     const prevCategory = this.state.settings.category;
     const prevDifficulty = this.state.settings.difficulty;
+    const prevCustomIds = JSON.stringify(
+      this.state.settings.activeCustomDeckIds ?? []
+    );
+    const prevMix = !!this.state.settings.mixCustomWithBuiltIn;
 
     this.state.settings = {
       ...this.state.settings,
       ...partial,
+      activeCustomDeckIds:
+        partial.activeCustomDeckIds !== undefined
+          ? [...partial.activeCustomDeckIds]
+          : [...(this.state.settings.activeCustomDeckIds ?? [])],
     };
+
+    const nextCustomIds = JSON.stringify(
+      this.state.settings.activeCustomDeckIds ?? []
+    );
+    const nextMix = !!this.state.settings.mixCustomWithBuiltIn;
 
     if (
       this.state.phase === 'LOBBY' &&
       (prevCategory !== this.state.settings.category ||
-        prevDifficulty !== this.state.settings.difficulty)
+        prevDifficulty !== this.state.settings.difficulty ||
+        prevCustomIds !== nextCustomIds ||
+        prevMix !== nextMix)
     ) {
       this.reshuffleDeck();
     }

@@ -1,4 +1,9 @@
-import { WordCategory, WordDifficulty, WordEntry } from '../types/game';
+import {
+  CustomWordDeck,
+  WordCategory,
+  WordDifficulty,
+  WordEntry,
+} from '../types/game';
 
 export const WORD_CATEGORIES: WordCategory[] = [
   'All',
@@ -365,40 +370,89 @@ export const WORD_BANK: WordEntry[] = [
 
 /**
  * Generates a masked letter hint for phone screens without revealing the word.
- * Example: "Ice Cream" -> "_ _ _   _ _ _ _ _ (3, 5)"
+ * Uses Unicode letter/number matching so accented names (e.g. "Pokémon") stay hidden.
+ * Example: "Ice Cream" -> "_ _ _   _ _ _ _ _  (3, 5)"
  */
 export function createMaskedWordHint(word: string): string {
-  const parts = word.trim().split(/\s+/);
+  const parts = word.trim().split(/\s+/).filter(Boolean);
   const blanks = parts
     .map((part) =>
-      part
-        .split('')
-        .map((ch) => (/[a-zA-Z0-9]/.test(ch) ? '_' : ch))
+      Array.from(part)
+        .map((ch) => (/[\p{L}\p{N}]/u.test(ch) ? '_' : ch))
         .join(' ')
     )
     .join('   ');
-  const lengths = parts.map((p) => p.replace(/[^a-zA-Z0-9]/g, '').length).join(', ');
+  const lengths = parts
+    .map((p) => Array.from(p).filter((ch) => /[\p{L}\p{N}]/u.test(ch)).length)
+    .join(', ');
   return `${blanks}  (${lengths})`;
 }
 
+export interface BuildDeckOptions {
+  customDecks?: CustomWordDeck[];
+  activeCustomDeckIds?: string[];
+  mixCustomWithBuiltIn?: boolean;
+}
+
 /**
- * Filters and shuffles words matching the chosen category and difficulty.
+ * Filters and shuffles words matching the chosen category, difficulty, and optional custom decks.
  */
 export function buildShuffledDeck(
   category: WordCategory,
-  difficulty: WordDifficulty
+  difficulty: WordDifficulty,
+  options?: BuildDeckOptions
 ): WordEntry[] {
-  let pool = WORD_BANK.filter((entry) => {
+  const activeIds = options?.activeCustomDeckIds ?? [];
+  const customDecks = options?.customDecks ?? [];
+  const selectedCustomDecks =
+    activeIds.length > 0
+      ? customDecks.filter((deck) => activeIds.includes(deck.id))
+      : [];
+
+  const matchesDifficulty = (entry: WordEntry) =>
+    difficulty === 'All' || entry.difficulty === difficulty;
+
+  const builtInPool = WORD_BANK.filter((entry) => {
     const matchesCategory = category === 'All' || entry.category === category;
-    const matchesDifficulty =
-      difficulty === 'All' || entry.difficulty === difficulty;
-    return matchesCategory && matchesDifficulty;
+    return matchesCategory && matchesDifficulty(entry);
   });
+
+  let pool: WordEntry[] = [];
+
+  if (selectedCustomDecks.length > 0) {
+    const rawCustomWords: WordEntry[] = [];
+    for (const deck of selectedCustomDecks) {
+      for (const entry of deck.words) {
+        rawCustomWords.push({
+          ...entry,
+          category: entry.category || deck.name,
+        });
+      }
+    }
+
+    const filteredCustom = rawCustomWords.filter(matchesDifficulty);
+    // If a custom deck has words but none match the chosen difficulty, fall back to all words in the deck
+    const customPool =
+      filteredCustom.length > 0 ? filteredCustom : rawCustomWords;
+
+    const combined = options?.mixCustomWithBuiltIn
+      ? [...customPool, ...builtInPool]
+      : customPool;
+
+    // Deduplicate case-insensitively while preserving first occurrence
+    const seen = new Set<string>();
+    for (const entry of combined) {
+      const key = entry.word.trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      pool.push(entry);
+    }
+  } else {
+    pool = [...builtInPool];
+  }
 
   if (pool.length === 0) {
     pool = [...WORD_BANK];
-  } else {
-    pool = [...pool];
   }
 
   // Fisher-Yates shuffle
